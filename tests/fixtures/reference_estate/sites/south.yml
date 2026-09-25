@@ -1,0 +1,3 @@
+syslog_target: logs.south.reverie.test
+computer_settings:
+  time_zone: UTC
