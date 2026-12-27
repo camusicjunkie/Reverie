@@ -20,3 +20,21 @@ jobs:
       - run: python scripts/check_utf8.py
       - run: ruff check reverie tests scripts
       - run: python -m pytest -q
+
+  # The one check that loads the artifacts with Ansible itself, on the minimum
+  # ansible-core version README.md states. Change the two together.
+  ansible:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e . "ansible-core==2.19.0"
+      # Compiling writes into the source tree, and Ansible finds host_vars/
+      # beside the play, so both go into a scratch copy of the estate.
+      - run: |
+          cp -r tests/fixtures/reference_estate "$RUNNER_TEMP/estate"
+          cp tests/play/read_compiled_estate.yml "$RUNNER_TEMP/estate/"
+          reverie compile "$RUNNER_TEMP/estate"
+          ansible-playbook -i "$RUNNER_TEMP/estate/inventory" "$RUNNER_TEMP/estate/read_compiled_estate.yml"
