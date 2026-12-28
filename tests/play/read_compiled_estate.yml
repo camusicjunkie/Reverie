@@ -1,0 +1,24 @@
+# Issue #77: the compiled reference estate, read by Ansible itself.
+#
+# The pytest suite asserts on the compiled files and never loads them, so
+# this play is what holds the minimum ansible-core version (README.md) to
+# its reason: a deferred value that refers back to `reverie.*` must resolve,
+# and must not break reads of the plain values beside it.
+#
+# The expected value is built from the inventory's own groups, which the
+# compiler writes separately from the artifact, not from `reverie.*` again.
+- name: Read the compiled reference estate
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: A plain value reads as written
+      ansible.builtin.assert:
+        that: reverie.domain_fqdn == 'reverie.test'
+
+    - name: A deferred value resolves against the host's own data
+      ansible.builtin.assert:
+        that: reverie.description == expected
+      vars:
+        role: "{{ group_names | select('match', '^svc_') | first | regex_replace('^svc_', '') }}"
+        env: "{{ group_names | select('match', '^env_') | first | regex_replace('^env_', '') }}"
+        expected: "{{ role }} in {{ env }}"

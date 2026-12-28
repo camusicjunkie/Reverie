@@ -5,3 +5,5 @@ The compiled artifact is `host_vars/<host>.yml`, with every resolved value neste
 ## Consequences
 
 `-e` can no longer override a single resolved key directly, and plays must wire roles explicitly (`ntp_servers: "{{ reverie.ntp_servers }}"`) instead of relying on bare variable names arriving from `host_vars/`. Both are accepted costs of keeping the artifact collision-safe. The compiler owns `host_vars/` outright: any file there without its generated header is an error, not a cleanup target.
+
+The single key also sets the minimum Ansible version: ansible-core 2.19. Deferred Jinja in one value may refer to another (`"{{ reverie.role }} in {{ reverie.env }}"`), and 2.18 templates the whole `reverie` variable to read any part of it, so such a value makes the variable depend on itself and every read fails, plain values included. From 2.19 only the value being read is templated. Supporting 2.18 would mean giving up either the single key or values that refer to one another, so it is not supported (issue #77).
