@@ -240,12 +240,11 @@ def test_rsop_output_with_missing_parent_directory_is_a_configure_error(fixture_
 def test_rsop_works_without_compile_having_run(fixture_dir):
     source = fixture_dir("merge")
 
-    assert not (source / "host_vars").exists()
+    assert not (source / "inventory").exists()
 
     result = _run_rsop(source, "host1")
 
     assert result.returncode == 0, result.stderr
-    assert not (source / "host_vars").exists()
     assert not (source / "inventory").exists()
 
 

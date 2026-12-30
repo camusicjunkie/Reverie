@@ -173,7 +173,7 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
 def fixture_dir(tmp_path):
     """Copy a named fixture tree into an isolated tmp dir and return its path.
 
-    Compiling writes host_vars/ and inventory/ into the source tree, so
+    Compiling writes inventory/ into the source tree, so
     tests must never run against the checked-in fixtures directly.
     """
 
@@ -187,20 +187,20 @@ def fixture_dir(tmp_path):
     return _copy
 
 
-# The two directories the compiler owns and may write to (CONTEXT.md
-# "Owned directory") -- the whole of what a failed compile must leave alone.
-OWNED_DIRECTORIES = ("host_vars", "inventory")
+# What a failed compile must leave alone: all of `inventory/`, the operator's
+# own files in it included, and the `host_vars/` earlier versions wrote.
+OUTPUT_DIRECTORIES = ("host_vars", "inventory")
 
 
 def owned_output(source: Path) -> dict[str, bytes]:
-    """Every file under `source`'s owned directories, keyed by relative path.
+    """Every file under `source`'s output directories, keyed by relative path.
 
     The bytes, not a parse: what a failed compile must leave untouched is
     the file as committed, byte for byte.
     """
 
     snapshot: dict[str, bytes] = {}
-    for directory in OWNED_DIRECTORIES:
+    for directory in OUTPUT_DIRECTORIES:
         root = source / directory
         if not root.is_dir():
             continue

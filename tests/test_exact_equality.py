@@ -25,7 +25,7 @@ def _resolved(fixture_dir) -> dict:
     source = fixture_dir("exact_equality")
     result = run_reverie("compile", str(source))
     assert result.returncode == 0, result.stderr
-    artifact = yaml.safe_load((source / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
+    artifact = yaml.safe_load((source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
     return artifact["reverie"]
 
 

@@ -2,8 +2,8 @@
 
 Runs the CLI from a git ref (HEAD by default) and from the working tree over
 the same fixture estates, then compares everything a user can see: each
-`compile`'s exit code, stdout, stderr and owned output (host_vars/,
-inventory/), and each host's `rsop`. Prints every difference and exits 1 if
+`compile`'s exit code, stdout, stderr and output (inventory/, and
+the host_vars/ earlier versions wrote), and each host's `rsop`. Prints every difference and exits 1 if
 there is one, 0 if the two are byte-identical.
 
     python scripts/compare_to_head.py                       # every fixture under tests/fixtures
@@ -29,7 +29,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = REPO_ROOT / "tests" / "fixtures"
-OWNED_DIRECTORIES = ("host_vars", "inventory")
+OUTPUT_DIRECTORIES = ("host_vars", "inventory")
 SOURCE_TOKEN = "<source>"
 
 
@@ -65,7 +65,7 @@ def _run(code_root: Path, source: Path, *args: str) -> dict[str, bytes]:
 
 def _owned_output(source: Path) -> dict[str, bytes]:
     snapshot = {}
-    for directory in OWNED_DIRECTORIES:
+    for directory in OUTPUT_DIRECTORIES:
         root = source / directory
         if root.is_dir():
             for path in sorted(root.rglob("*")):

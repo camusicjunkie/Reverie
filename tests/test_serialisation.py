@@ -17,7 +17,7 @@ def test_emission_mechanics_are_pinned(fixture_dir):
     source = fixture_dir("minimal")
     run_reverie("compile", str(source))
 
-    raw = (source / "host_vars" / "host1.yml").read_bytes()
+    raw = (source / "inventory" / "host_vars" / "host1.yml").read_bytes()
 
     assert not raw.startswith(b"\xef\xbb\xbf")  # no BOM
     assert b"\r\n" not in raw
@@ -32,7 +32,7 @@ def test_emission_map_keys_sorted_at_every_depth(fixture_dir):
     source = fixture_dir("minimal")
     run_reverie("compile", str(source))
 
-    text = (source / "host_vars" / "host1.yml").read_text(encoding="utf-8")
+    text = (source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8")
     lines = [line for line in text.splitlines() if line and not line.startswith("#") and line != "---"]
 
     # reverie: sorts before reverie_meta: at the top level.
@@ -44,7 +44,7 @@ def test_round_trip_under_plain_yaml11_loader(fixture_dir):
     source = fixture_dir("minimal")
     run_reverie("compile", str(source))
 
-    text = (source / "host_vars" / "host1.yml").read_text(encoding="utf-8")
+    text = (source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8")
     loaded = yaml.load(text, Loader=yaml.SafeLoader)
 
     assert loaded["reverie"] == {"site": "dublin"}
@@ -141,7 +141,7 @@ def test_list_items_are_indented_under_their_key(fixture_dir):
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    text = (source / "host_vars" / "host1.yml").read_text(encoding="utf-8")
+    text = (source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8")
     assert "  admins:\n    - root\n" in text
     assert "  groups:\n    - members:\n        - ann\n      name: ops\n" in text
     assert "  layers:\n    - defaults/common.yml\n" in text

@@ -16,7 +16,7 @@ def test_append_concatenates_most_specific_first_with_no_dedup(fixture_dir):
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact = yaml.safe_load((source / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
+    artifact = yaml.safe_load((source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
     assert artifact["reverie"]["members"] == ["delta", "gamma", "alpha", "beta"]
 
 
@@ -27,7 +27,7 @@ def test_unique_keeps_first_occurrence_most_specific_first(fixture_dir):
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact = yaml.safe_load((source / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
+    artifact = yaml.safe_load((source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
     # roles/web.yml: [z, w]; dcs/dublin.yml: [y, z]; defaults: [x, y] --
     # most-specific-first concatenation is [z, w, y, z, x, y], first
     # occurrence of each survives.
@@ -40,7 +40,7 @@ def test_deep_tuple_merges_matched_elements_specific_wins(fixture_dir):
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact = yaml.safe_load((source / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
+    artifact = yaml.safe_load((source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
     # The "admins" group is declared in all three layers -- deep_tuple
     # folds each match's other fields together, most specific winning
     # conflicts; "users" (defaults only) survives untouched, trailing.
@@ -56,7 +56,7 @@ def test_unique_tuple_keeps_most_specific_element_whole_no_merge(fixture_dir):
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact = yaml.safe_load((source / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
+    artifact = yaml.safe_load((source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
     # "alice" is declared in dcs/dublin.yml (role: sre) and defaults
     # (role: eng) -- unique_tuple keeps the most specific whole, no merge.
     assert artifact["reverie"]["contacts"] == [
@@ -72,7 +72,7 @@ def test_remove_on_scalar_list_element_holds_no_position(fixture_dir):
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact = yaml.safe_load((source / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
+    artifact = yaml.safe_load((source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
     # roles/web.yml's features: [!remove b, c] over defaults' [a, b] --
     # the design tracker's own worked example, restated as a fixture.
     assert artifact["reverie"]["features"] == ["c", "a"]
@@ -99,7 +99,7 @@ def test_remove_on_tuple_matched_map_element_deletes_it_from_a_more_general_laye
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact = yaml.safe_load((source / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
+    artifact = yaml.safe_load((source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
     # defaults declares both "admins" and "users" -- roles/web.yml removes
     # "users" by tuple key, so only the (merged) "admins" survives.
     assert artifact["reverie"]["groups"] == [{"name": "admins", "perms": ["write"], "region": "dublin"}]
@@ -233,7 +233,7 @@ def test_shape_classification_any_map_present_makes_list_of_maps(fixture_dir):
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact = yaml.safe_load((source / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
+    artifact = yaml.safe_load((source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
     # The scalar element never matches any tuple_keys-bearing element, so
     # it simply clusters and trails like any other unmatched contribution.
     assert artifact["reverie"]["contacts"] == [{"name": "carol", "role": "lead"}, "scalar_entry"]

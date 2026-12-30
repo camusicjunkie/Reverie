@@ -31,7 +31,7 @@ def _compiled(fixture_dir):
 
     before = owned_output(source)
     # The guarantee is meaningless if there is nothing to protect.
-    assert "host_vars/host1.yml" in before
+    assert "inventory/host_vars/host1.yml" in before
     assert "inventory/hosts.yml" in before
     return source, before
 
@@ -92,7 +92,7 @@ def test_an_emit_failure_leaves_the_owned_directories_untouched(fixture_dir):
     # The phase where a write and a failure sit closest together: the
     # compile gets all the way to emit with a complete, correct artifact
     # set in hand, and must still write none of it.
-    foreign = source / "host_vars" / "notes.yml"
+    foreign = source / "inventory" / "host_vars" / "notes.yml"
     foreign.write_text("hand written\n", encoding="utf-8", newline="")
 
     result = run_reverie("compile", str(source))
@@ -102,7 +102,7 @@ def test_an_emit_failure_leaves_the_owned_directories_untouched(fixture_dir):
     # The unmanaged file survives (it is never a cleanup target), and
     # nothing the compiler owns was rewritten around it.
     assert foreign.read_text(encoding="utf-8") == "hand written\n"
-    assert owned_output(source) == {**before, "host_vars/notes.yml": b"hand written\n"}
+    assert owned_output(source) == {**before, "inventory/host_vars/notes.yml": b"hand written\n"}
 
 
 def test_a_failure_writes_nothing_into_a_never_compiled_estate(fixture_dir):
@@ -120,5 +120,4 @@ def test_a_failure_writes_nothing_into_a_never_compiled_estate(fixture_dir):
     # Not even an empty owned directory: the compiler creates them only
     # once it is certain it will fill them.
     assert owned_output(source) == {}
-    assert not (source / "host_vars").exists()
     assert not (source / "inventory").exists()

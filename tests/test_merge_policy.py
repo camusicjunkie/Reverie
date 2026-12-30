@@ -16,7 +16,7 @@ def test_scalar_and_map_strategies_resolve_correctly(fixture_dir):
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact = yaml.safe_load((source / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
+    artifact = yaml.safe_load((source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
     assert artifact["reverie"] == {
         "env": "prod",
         "settings": {"region": "dublin-region", "timeout": 60},
@@ -47,7 +47,7 @@ def test_more_specific_declared_policy_wins_over_ancestor_strategy(fixture_dir):
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact = yaml.safe_load((source / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
+    artifact = yaml.safe_load((source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
     # roles/web.yml is the most specific layer defining nested/a ({x: 99}) --
     # under an explicit `first` at that exact path, dcs's {y: 2} never merges in.
     assert artifact["reverie"]["nested"]["a"] == {"x": 99}
@@ -61,7 +61,7 @@ def test_remove_deletes_key_defined_by_a_more_general_layer(fixture_dir):
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact = yaml.safe_load((source / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
+    artifact = yaml.safe_load((source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
     assert artifact["reverie"] == {"env": "prod", "port": 80, "dc": "dublin", "role": "web"}
 
 
@@ -227,5 +227,5 @@ def test_no_double_star_entry_falls_back_to_first(fixture_dir):
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact = yaml.safe_load((source / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
+    artifact = yaml.safe_load((source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
     assert artifact["reverie"]["port"] == 8080

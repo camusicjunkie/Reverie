@@ -122,5 +122,5 @@ def test_a_layer_file_no_chain_ever_addresses_is_legitimate(fixture_dir):
     # already warns about undeclared chain facts -- the point is that the
     # orphans add nothing to what it already said.)
     assert result.stderr == clean.stderr
-    artifact = yaml.safe_load((source / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
+    artifact = yaml.safe_load((source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
     assert artifact["reverie"] == {"dc": "dublin", "role": "web", "env": "prod", "region": "emea", "port": 80}

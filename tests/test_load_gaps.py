@@ -91,7 +91,7 @@ def test_balanced_deferred_jinja_passes_through_untouched(fixture_dir):
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact = yaml.safe_load((source / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
+    artifact = yaml.safe_load((source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
     assert artifact["reverie"]["greeting"] == "hello {{ ansible_hostname }}"
 
 
@@ -136,7 +136,7 @@ def test_reserved_name_below_the_top_level_is_fine(fixture_dir):
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact = yaml.safe_load((source / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
+    artifact = yaml.safe_load((source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
     assert artifact["reverie"]["nested"] == {"reverie": "yes-please"}
 
 
@@ -167,7 +167,7 @@ def test_the_fact_name_rule_applies_to_host_files_only(fixture_dir):
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact = yaml.safe_load((source / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
+    artifact = yaml.safe_load((source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
     assert artifact["reverie"]["data-centre"] == "dublin"
 
 

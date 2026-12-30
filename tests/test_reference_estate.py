@@ -463,8 +463,8 @@ def _compiled(fixture_dir):
 def test_estate_compiles_to_one_artifact_per_host_plus_an_inventory(fixture_dir):
     source = _compiled(fixture_dir)
 
-    assert sorted(p.name for p in (source / "host_vars").iterdir()) == [f"{host}.yml" for host in HOSTS]
-    assert sorted(p.name for p in (source / "inventory").iterdir()) == ["hosts.yml"]
+    assert sorted(p.name for p in (source / "inventory" / "host_vars").iterdir()) == [f"{host}.yml" for host in HOSTS]
+    assert sorted(p.name for p in (source / "inventory").iterdir()) == ["host_vars", "hosts.yml"]
 
 
 @pytest.mark.story(1, 3)
@@ -472,7 +472,7 @@ def test_every_host_resolves_to_its_full_expected_data(fixture_dir):
     source = _compiled(fixture_dir)
 
     for host in HOSTS:
-        artifact = _load(source / "host_vars" / f"{host}.yml")
+        artifact = _load(source / "inventory" / "host_vars" / f"{host}.yml")
         assert artifact["reverie"] == EXPECTED[host], host
 
 
@@ -481,7 +481,7 @@ def test_every_artifact_records_the_layers_its_host_walked(fixture_dir):
 
     # The optional tier entry is the only chain slot a host may skip, so
     # the walked-layer list is eight long with a tier and seven without.
-    assert _load(source / "host_vars" / "sou-pl-fs01.yml")["reverie_meta"]["layers"] == [
+    assert _load(source / "inventory" / "host_vars" / "sou-pl-fs01.yml")["reverie_meta"]["layers"] == [
         "defaults/common.yml",
         "baselines/server.yml",
         "tiers/core.yml",
@@ -491,7 +491,7 @@ def test_every_artifact_records_the_layers_its_host_walked(fixture_dir):
         "teams/platforms.yml",
         "hosts/production/platforms/sou-pl-fs01.yml",
     ]
-    assert _load(source / "host_vars" / "sou-pl-dhcp01.yml")["reverie_meta"]["layers"] == [
+    assert _load(source / "inventory" / "host_vars" / "sou-pl-dhcp01.yml")["reverie_meta"]["layers"] == [
         "defaults/common.yml",
         "baselines/server.yml",
         "roles/dhcp.yml",
@@ -515,7 +515,7 @@ def test_inventory_groups_membership_and_ansible_host(fixture_dir):
 @pytest.mark.story(30)
 def test_recompiling_the_same_estate_is_byte_identical(fixture_dir):
     source = _compiled(fixture_dir)
-    generated = sorted((source / "host_vars").iterdir()) + sorted((source / "inventory").iterdir())
+    generated = [*sorted((source / "inventory" / "host_vars").iterdir()), source / "inventory" / "hosts.yml"]
     before = {path.name: path.read_bytes() for path in generated}
 
     result = run_reverie("compile", str(source))

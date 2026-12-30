@@ -38,7 +38,7 @@ def test_secret_translates_to_backend_lookup_at_emit(fixture_dir):
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact = _load_artifact(source / "host_vars" / "host1.yml")
+    artifact = _load_artifact(source / "inventory" / "host_vars" / "host1.yml")
     port = artifact["reverie"]["port"]
     assert port.startswith("{{ lookup(")
     assert port.endswith(") }}")
@@ -59,7 +59,7 @@ def test_secret_address_never_appears_as_ciphertext_or_bare_plaintext(fixture_di
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact_text = (source / "host_vars" / "host1.yml").read_text(encoding="utf-8")
+    artifact_text = (source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8")
     # The address appears only inside the deferred lookup() call, never as
     # a bare scalar value of its own.
     assert "port: '{{ lookup(" in artifact_text or 'port: "{{ lookup(' in artifact_text
@@ -76,7 +76,7 @@ def test_secret_addresses_merge_under_unique(fixture_dir):
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact = _load_artifact(source / "host_vars" / "host1.yml")
+    artifact = _load_artifact(source / "inventory" / "host_vars" / "host1.yml")
     tags = artifact["reverie"]["tags"]
     assert any("store/a#x" in tag for tag in tags if isinstance(tag, str))
 
@@ -102,7 +102,7 @@ def test_secret_addresses_merge_under_tuple_keys(fixture_dir):
     # comparable -- so a tuple-key match against it is not a
     # `validate.secret_not_comparable` error.
     assert result.returncode == 0, result.stderr
-    artifact = _load_artifact(source / "host_vars" / "host1.yml")
+    artifact = _load_artifact(source / "inventory" / "host_vars" / "host1.yml")
     names = [group["name"] for group in artifact["reverie"]["groups"]]
     assert any(isinstance(name, str) and "store/group#name" in name for name in names)
 

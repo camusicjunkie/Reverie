@@ -16,7 +16,7 @@ def test_multi_entry_chain_resolves_general_to_specific(fixture_dir):
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact = yaml.safe_load((source / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
+    artifact = yaml.safe_load((source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
     assert artifact["reverie"] == {
         "env": "prod",
         "region": "emea",

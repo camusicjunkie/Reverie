@@ -57,7 +57,7 @@ def test_a_tagged_fact_no_template_references_leaves_every_other_fact_readable(f
 
     assert result.returncode == 0, result.stderr
     # `dc` and `role` both still routed: the host walked its full chain.
-    artifact = _artifact(source / "host_vars" / "host1.yml")
+    artifact = _artifact(source / "inventory" / "host_vars" / "host1.yml")
     assert artifact["reverie_meta"]["layers"] == [
         "defaults/common.yml",
         "dcs/dublin.yml",
