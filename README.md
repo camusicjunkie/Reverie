@@ -258,8 +258,8 @@ and warning.
 
 Commit `host_vars/` and `inventory/`. The same source always gives the same
 output, so CI can recompile and fail if anything differs. Don't edit the files or
-add your own to `host_vars/`: Reverie owns that directory and refuses to compile
-if it finds a file it didn't generate.
+add your own beside them: Reverie owns both directories and refuses to compile if
+it finds a file it didn't generate.
 
 ## Learn more
 
