@@ -38,3 +38,23 @@ jobs:
           cp tests/play/read_compiled_estate.yml "$RUNNER_TEMP/estate/"
           reverie compile "$RUNNER_TEMP/estate"
           ansible-playbook -i "$RUNNER_TEMP/estate/inventory" "$RUNNER_TEMP/estate/read_compiled_estate.yml"
+
+  # What Reverie generates must pass the linters its users run. Only the
+  # generated files and the play: ansible-lint can't read Reverie's own tags in
+  # the source layers. line-length is off because ADR 0008 forbids wrapping.
+  lint-output:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e . "ansible-lint==26.11.1" "yamllint==1.38.0"
+      - run: |
+          cp -r tests/fixtures/reference_estate "$RUNNER_TEMP/estate"
+          cp tests/play/read_compiled_estate.yml "$RUNNER_TEMP/estate/"
+          reverie compile "$RUNNER_TEMP/estate"
+      - working-directory: ${{ runner.temp }}/estate
+        run: |
+          yamllint --strict -d "{extends: default, rules: {line-length: disable}}" host_vars inventory
+          ansible-lint --offline --profile production host_vars inventory read_compiled_estate.yml

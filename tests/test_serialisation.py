@@ -129,3 +129,19 @@ def test_unknown_tag_is_rejected(fixture_dir):
     assert result.returncode != 0
     diagnostics = json.loads(result.stderr)
     assert_diagnostic(diagnostics, "load.unknown_tag", tag="!unknown_tag")
+
+
+def test_list_items_are_indented_under_their_key(fixture_dir):
+    """ansible-lint and yamllint both reject a list level with its key."""
+    source = fixture_dir("minimal")
+    (source / "defaults" / "common.yml").write_text(
+        "admins: [root]\ngroups:\n  - name: ops\n    members: [ann]\n", encoding="utf-8", newline=""
+    )
+
+    result = run_reverie("compile", str(source))
+
+    assert result.returncode == 0, result.stderr
+    text = (source / "host_vars" / "host1.yml").read_text(encoding="utf-8")
+    assert "  admins:\n    - root\n" in text
+    assert "  groups:\n    - members:\n        - ann\n      name: ops\n" in text
+    assert "  layers:\n    - defaults/common.yml\n" in text
