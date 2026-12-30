@@ -31,13 +31,13 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -e . "ansible-core==2.19.0"
-      # Compiling writes into the source tree, and Ansible finds host_vars/
-      # beside the play, so both go into a scratch copy of the estate.
+      # Compiling writes into the source tree, so it gets a scratch copy. The
+      # play runs from the checkout, outside that tree, to show that a playbook
+      # can live anywhere (ADR 0011).
       - run: |
           cp -r tests/fixtures/reference_estate "$RUNNER_TEMP/estate"
-          cp tests/play/read_compiled_estate.yml "$RUNNER_TEMP/estate/"
           reverie compile "$RUNNER_TEMP/estate"
-          ansible-playbook -i "$RUNNER_TEMP/estate/inventory" "$RUNNER_TEMP/estate/read_compiled_estate.yml"
+          ansible-playbook -i "$RUNNER_TEMP/estate/inventory" tests/play/read_compiled_estate.yml
 
   # What Reverie generates must pass the linters its users run. Only the
   # generated files and the play: ansible-lint can't read Reverie's own tags in
@@ -56,5 +56,5 @@ jobs:
           reverie compile "$RUNNER_TEMP/estate"
       - working-directory: ${{ runner.temp }}/estate
         run: |
-          yamllint --strict -d "{extends: default, rules: {line-length: disable}}" host_vars inventory
-          ansible-lint --offline --profile production host_vars inventory read_compiled_estate.yml
+          yamllint --strict -d "{extends: default, rules: {line-length: disable}}" inventory
+          ansible-lint --offline --profile production inventory read_compiled_estate.yml

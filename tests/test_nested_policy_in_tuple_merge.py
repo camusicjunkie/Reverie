@@ -40,7 +40,7 @@ def test_policy_inside_a_deep_tuple_element_compiles_and_takes_effect(fixture_di
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact = yaml.safe_load((source / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
+    artifact = yaml.safe_load((source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
     # The "admins" element is contributed by all three layers, so the
     # nested `append` governs the fold: dcs/dublin.yml's [write] ahead of
     # the floor's [read]. "users" is the floor's alone -- nothing matched
@@ -63,7 +63,7 @@ def test_the_fold_is_one_merge_over_every_matched_layer_at_once(fixture_dir):
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact = yaml.safe_load((source / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
+    artifact = yaml.safe_load((source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
     # A `!remove` reaches every more general contributor to the element, not
     # just the next one down: neither dcs/dublin.yml's nor the floor's
     # `perms` survives it.

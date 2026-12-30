@@ -124,7 +124,7 @@ def test_chain_fact_never_declared_in_inventory_groups_warns_not_errors(fixture_
     assert result.returncode == 0, result.stderr
     warnings = json.loads(result.stderr)
     assert_diagnostic(warnings, "enumerate.undeclared_chain_fact", fact="dc")
-    assert (source / "host_vars" / "host1.yml").is_file()
+    assert (source / "inventory" / "host_vars" / "host1.yml").is_file()
 
 
 def test_layout_only_fact_never_declared_in_inventory_groups_also_warns(fixture_dir):

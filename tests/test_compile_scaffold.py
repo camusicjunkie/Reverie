@@ -8,6 +8,7 @@ tests reuse.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 import yaml
@@ -21,8 +22,9 @@ def test_minimal_compile_produces_artifact_and_inventory(fixture_dir):
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    assert (source / "host_vars" / "host1.yml").is_file()
+    assert (source / "inventory" / "host_vars" / "host1.yml").is_file()
     assert (source / "inventory" / "hosts.yml").is_file()
+    assert not (source / "host_vars").exists()
 
 
 @pytest.mark.story(15)
@@ -30,7 +32,7 @@ def test_artifact_loads_to_expected_typed_values(fixture_dir):
     source = fixture_dir("minimal")
     run_reverie("compile", str(source))
 
-    artifact = yaml.safe_load((source / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
+    artifact = yaml.safe_load((source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
 
     assert artifact["reverie"] == {"site": "dublin"}
     assert isinstance(artifact["reverie"]["site"], str)
@@ -50,11 +52,11 @@ def test_compile_is_byte_for_byte_reproducible(fixture_dir):
     source = fixture_dir("minimal")
 
     run_reverie("compile", str(source))
-    first = (source / "host_vars" / "host1.yml").read_bytes()
+    first = (source / "inventory" / "host_vars" / "host1.yml").read_bytes()
     first_inventory = (source / "inventory" / "hosts.yml").read_bytes()
 
     result = run_reverie("compile", str(source))
-    second = (source / "host_vars" / "host1.yml").read_bytes()
+    second = (source / "inventory" / "host_vars" / "host1.yml").read_bytes()
     second_inventory = (source / "inventory" / "hosts.yml").read_bytes()
 
     assert result.returncode == 0, result.stderr
@@ -71,7 +73,7 @@ def test_timestamp_value_is_a_load_error(fixture_dir):
     assert result.returncode != 0
     diagnostics = json.loads(result.stderr)
     assert_diagnostic(diagnostics, "load.value_out_of_domain", kind="timestamp")
-    assert not (source / "host_vars").exists()
+    assert not (source / "inventory").exists()
 
 
 def test_nan_value_is_a_load_error(fixture_dir):
@@ -88,8 +90,8 @@ def test_nan_value_is_a_load_error(fixture_dir):
 @pytest.mark.story(14)
 def test_unmanaged_file_in_output_directory_is_error_not_deleted(fixture_dir):
     source = fixture_dir("minimal")
-    host_vars_dir = source / "host_vars"
-    host_vars_dir.mkdir()
+    host_vars_dir = source / "inventory" / "host_vars"
+    host_vars_dir.mkdir(parents=True)
     hand_authored = host_vars_dir / "host1.yml"
     hand_authored.write_text("hand-authored content\n", encoding="utf-8", newline="")
 
@@ -99,13 +101,13 @@ def test_unmanaged_file_in_output_directory_is_error_not_deleted(fixture_dir):
     diagnostics = json.loads(result.stderr)
     assert_diagnostic(diagnostics, "emit.foreign_file", file=str(hand_authored))
     assert hand_authored.read_text(encoding="utf-8") == "hand-authored content\n"
-    assert not (source / "inventory").exists()
+    assert not (source / "inventory" / "hosts.yml").exists()
 
 
 def test_directory_in_owned_directory_is_error_not_ignored(fixture_dir):
     source = fixture_dir("minimal")
-    host_vars_dir = source / "host_vars"
-    host_vars_dir.mkdir()
+    host_vars_dir = source / "inventory" / "host_vars"
+    host_vars_dir.mkdir(parents=True)
     stray_dir = host_vars_dir / "stray"
     stray_dir.mkdir()
 
@@ -194,7 +196,8 @@ def test_recompile_after_fixing_failure_matches_fresh_compile(fixture_dir):
     fresh = run_reverie("compile", str(clean))
     assert fresh.returncode == 0, fresh.stderr
 
-    assert (broken / "host_vars" / "host1.yml").read_bytes() == (clean / "host_vars" / "host1.yml").read_bytes()
+    artifact = Path("inventory", "host_vars", "host1.yml")
+    assert (broken / artifact).read_bytes() == (clean / artifact).read_bytes()
 
 
 @pytest.mark.story(39)

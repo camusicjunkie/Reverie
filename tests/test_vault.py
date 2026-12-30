@@ -39,9 +39,9 @@ def test_vault_scalar_passes_through_untouched(fixture_dir):
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact_text = (source / "host_vars" / "host1.yml").read_text(encoding="utf-8")
+    artifact_text = (source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8")
     assert "!vault 'ENCRYPTED_BLOB_ONE'" in artifact_text
-    artifact = _load_artifact(source / "host_vars" / "host1.yml")
+    artifact = _load_artifact(source / "inventory" / "host_vars" / "host1.yml")
     assert artifact["reverie"]["port"] == "ENCRYPTED_BLOB_ONE"
 
 
@@ -67,7 +67,7 @@ def test_vault_scalar_merges_under_override(fixture_dir):
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact = _load_artifact(source / "host_vars" / "host1.yml")
+    artifact = _load_artifact(source / "inventory" / "host_vars" / "host1.yml")
     assert artifact["reverie"]["port"] == "SPECIFIC_SECRET"
 
 
@@ -98,7 +98,7 @@ def test_vault_scalar_merges_under_deep(fixture_dir):
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact = _load_artifact(source / "host_vars" / "host1.yml")
+    artifact = _load_artifact(source / "inventory" / "host_vars" / "host1.yml")
     # `nested` deep-merges -- the untouched `secret` key from the defaults
     # floor survives alongside the more specific layers' other keys.
     assert artifact["reverie"]["nested"]["secret"] == "GENERAL_SECRET"
@@ -121,7 +121,7 @@ def test_vault_scalar_merges_under_append(fixture_dir):
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    artifact = _load_artifact(source / "host_vars" / "host1.yml")
+    artifact = _load_artifact(source / "inventory" / "host_vars" / "host1.yml")
     assert "SECRET_MEMBER" in artifact["reverie"]["members"]
 
 

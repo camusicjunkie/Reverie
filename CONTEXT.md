@@ -72,10 +72,10 @@ _Avoid_: expression (Reverie has no expression evaluator — that term belongs o
 The rule that chain templating (in `reverie.yml`) and deferred Jinja (in data values) never share a file, so which one a `{{ … }}` means is always determined by where it appears.
 
 **Artifact**:
-The compiled `host_vars/<host>.yml`, one per host, all resolved data under a single top-level `reverie:` key with `reverie_meta:` beside it.
+The compiled `inventory/host_vars/<host>.yml`, one per host, all resolved data under a single top-level `reverie:` key with `reverie_meta:` beside it.
 
 **Owned directory**:
-A directory the compiler generates wholesale and may delete files from; anything in it not carrying the compiler's generated header is an error, never a cleanup target.
+A directory the compiler generates wholesale and may delete files from; anything in it not carrying the compiler's generated header is an error, never a cleanup target. There are two: `inventory/host_vars/`, and the `host_vars/` that earlier versions wrote beside `inventory/`, which is only ever cleared. `inventory/` itself is not one: the compiler owns `inventory/hosts.yml` there, as a single file under the same header rule, and ignores everything else.
 
 **RSOP** (Resolved Set of Policy):
 The structured, per-host provenance document — a flat map of **RSOP address** to record, showing every contributor and the losers, not just the winner. One record per merge the host performs, the interior of a `deep_tuple` fold included. Distinct from the artifact: generated on demand, never committed, and the only place per-key attribution lives.

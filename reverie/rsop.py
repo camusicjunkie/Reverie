@@ -83,8 +83,8 @@ class RsopResult:
 
 def _check_output_path(output: str | None, root: Path, collector: DiagnosticCollector) -> None:
     """`--output` must land outside both the source tree and the compiler's
-    owned output directories -- both nested under `root`, so one check
-    against `root` itself covers both (CONTEXT.md "Owned directory")."""
+    owned output -- all of it nested under `root`, so one check
+    against `root` itself covers it (CONTEXT.md "Owned directory")."""
 
     if output is None:
         return

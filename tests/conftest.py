@@ -173,7 +173,7 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
 def fixture_dir(tmp_path):
     """Copy a named fixture tree into an isolated tmp dir and return its path.
 
-    Compiling writes host_vars/ and inventory/ into the source tree, so
+    Compiling writes inventory/ into the source tree, so
     tests must never run against the checked-in fixtures directly.
     """
 
@@ -187,20 +187,20 @@ def fixture_dir(tmp_path):
     return _copy
 
 
-# The two directories the compiler owns and may write to (CONTEXT.md
-# "Owned directory") -- the whole of what a failed compile must leave alone.
-OWNED_DIRECTORIES = ("host_vars", "inventory")
+# What a failed compile must leave alone: all of `inventory/`, the operator's
+# own files in it included, and the `host_vars/` earlier versions wrote.
+OUTPUT_DIRECTORIES = ("host_vars", "inventory")
 
 
-def owned_output(source: Path) -> dict[str, bytes]:
-    """Every file under `source`'s owned directories, keyed by relative path.
+def output_files(source: Path) -> dict[str, bytes]:
+    """Every file under `source`'s output directories, keyed by relative path.
 
     The bytes, not a parse: what a failed compile must leave untouched is
     the file as committed, byte for byte.
     """
 
     snapshot: dict[str, bytes] = {}
-    for directory in OWNED_DIRECTORIES:
+    for directory in OUTPUT_DIRECTORIES:
         root = source / directory
         if not root.is_dir():
             continue
@@ -217,7 +217,7 @@ def _source_argument(args: tuple[str, ...]) -> Path | None:
     positional, so the first argument naming a directory that holds a
     `reverie.yml` is it. A configure-phase case that points at a missing
     directory, or at one with no `reverie.yml`, simply yields None -- there
-    is no owned directory to protect in that case anyway.
+    is no output to protect in that case anyway.
     """
 
     for arg in args:
@@ -233,7 +233,7 @@ def run_reverie(
     """Drive the real CLI through the process boundary (the one test seam).
 
     A run that *fails* additionally has emission's all-or-nothing guarantee
-    asserted for it: the owned directories must come out byte-identical to
+    asserted for it: the output must come out byte-identical to
     how they went in (user story 17, ADR 0009). That check lives here, on
     the seam every test already goes through, so a newly added error case
     inherits it instead of having to remember it -- the same reason
@@ -245,7 +245,7 @@ def run_reverie(
     """
 
     source = _source_argument(args) if check_output_unchanged else None
-    before = owned_output(source) if source is not None else None
+    before = output_files(source) if source is not None else None
 
     env = dict(os.environ)
     env["PYTHONPATH"] = str(REPO_ROOT)
@@ -258,16 +258,25 @@ def run_reverie(
     )
 
     if before is not None and result.returncode != 0:
-        after = owned_output(source)
+        after = output_files(source)
         if after != before:
             appeared_or_vanished = sorted(set(before) ^ set(after))
             rewritten = sorted(p for p in before if p in after and before[p] != after[p])
             raise AssertionError(
-                "a failed compile must leave the owned directories byte-identical (ADR 0009) -- "
+                "a failed compile must leave the output byte-identical (ADR 0009) -- "
                 f"appeared or vanished: {appeared_or_vanished}, rewritten: {rewritten}"
             )
 
     return result
+
+
+def compiled(fixture_dir, name: str) -> Path:
+    """A copy of the fixture `name`, successfully compiled."""
+
+    source = fixture_dir(name)
+    result = run_reverie("compile", str(source))
+    assert result.returncode == 0, result.stderr
+    return source
 
 
 def failed_compile(fixture_dir, document: str) -> tuple[Path, list[dict]]:

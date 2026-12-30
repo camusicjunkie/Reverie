@@ -20,7 +20,7 @@ from __future__ import annotations
 import pytest
 import yaml
 
-from tests.conftest import run_reverie
+from tests.conftest import compiled, run_reverie
 
 HOSTS = [
     "nor-da-db02",
@@ -452,36 +452,29 @@ def _load_rsop(text: str) -> dict:
     return yaml.load(text, Loader=_RsopLoader)["rsop"]
 
 
-def _compiled(fixture_dir):
-    source = fixture_dir("reference_estate")
-    result = run_reverie("compile", str(source))
-    assert result.returncode == 0, result.stderr
-    return source
-
-
 @pytest.mark.story(38)
 def test_estate_compiles_to_one_artifact_per_host_plus_an_inventory(fixture_dir):
-    source = _compiled(fixture_dir)
+    source = compiled(fixture_dir, "reference_estate")
 
-    assert sorted(p.name for p in (source / "host_vars").iterdir()) == [f"{host}.yml" for host in HOSTS]
-    assert sorted(p.name for p in (source / "inventory").iterdir()) == ["hosts.yml"]
+    assert sorted(p.name for p in (source / "inventory" / "host_vars").iterdir()) == [f"{host}.yml" for host in HOSTS]
+    assert sorted(p.name for p in (source / "inventory").iterdir()) == ["host_vars", "hosts.yml"]
 
 
 @pytest.mark.story(1, 3)
 def test_every_host_resolves_to_its_full_expected_data(fixture_dir):
-    source = _compiled(fixture_dir)
+    source = compiled(fixture_dir, "reference_estate")
 
     for host in HOSTS:
-        artifact = _load(source / "host_vars" / f"{host}.yml")
+        artifact = _load(source / "inventory" / "host_vars" / f"{host}.yml")
         assert artifact["reverie"] == EXPECTED[host], host
 
 
 def test_every_artifact_records_the_layers_its_host_walked(fixture_dir):
-    source = _compiled(fixture_dir)
+    source = compiled(fixture_dir, "reference_estate")
 
     # The optional tier entry is the only chain slot a host may skip, so
     # the walked-layer list is eight long with a tier and seven without.
-    assert _load(source / "host_vars" / "sou-pl-fs01.yml")["reverie_meta"]["layers"] == [
+    assert _load(source / "inventory" / "host_vars" / "sou-pl-fs01.yml")["reverie_meta"]["layers"] == [
         "defaults/common.yml",
         "baselines/server.yml",
         "tiers/core.yml",
@@ -491,7 +484,7 @@ def test_every_artifact_records_the_layers_its_host_walked(fixture_dir):
         "teams/platforms.yml",
         "hosts/production/platforms/sou-pl-fs01.yml",
     ]
-    assert _load(source / "host_vars" / "sou-pl-dhcp01.yml")["reverie_meta"]["layers"] == [
+    assert _load(source / "inventory" / "host_vars" / "sou-pl-dhcp01.yml")["reverie_meta"]["layers"] == [
         "defaults/common.yml",
         "baselines/server.yml",
         "roles/dhcp.yml",
@@ -504,7 +497,7 @@ def test_every_artifact_records_the_layers_its_host_walked(fixture_dir):
 
 @pytest.mark.story(34)
 def test_inventory_groups_membership_and_ansible_host(fixture_dir):
-    source = _compiled(fixture_dir)
+    source = compiled(fixture_dir, "reference_estate")
 
     inventory = _load(source / "inventory" / "hosts.yml")
 
@@ -514,8 +507,8 @@ def test_inventory_groups_membership_and_ansible_host(fixture_dir):
 
 @pytest.mark.story(30)
 def test_recompiling_the_same_estate_is_byte_identical(fixture_dir):
-    source = _compiled(fixture_dir)
-    generated = sorted((source / "host_vars").iterdir()) + sorted((source / "inventory").iterdir())
+    source = compiled(fixture_dir, "reference_estate")
+    generated = [*sorted((source / "inventory" / "host_vars").iterdir()), source / "inventory" / "hosts.yml"]
     before = {path.name: path.read_bytes() for path in generated}
 
     result = run_reverie("compile", str(source))
@@ -526,7 +519,7 @@ def test_recompiling_the_same_estate_is_byte_identical(fixture_dir):
 
 
 def test_rsop_attributes_every_contributor_to_a_multi_layer_merge(fixture_dir):
-    source = _compiled(fixture_dir)
+    source = compiled(fixture_dir, "reference_estate")
 
     result = run_reverie("rsop", str(source), "sou-pl-fs01")
 
@@ -601,7 +594,7 @@ def test_rsop_attributes_every_contributor_to_a_multi_layer_merge(fixture_dir):
 
 
 def test_rsop_reports_both_flavours_of_removal(fixture_dir):
-    source = _compiled(fixture_dir)
+    source = compiled(fixture_dir, "reference_estate")
 
     # A map key removed at the site layer.
     result = run_reverie("rsop", str(source), "nor-pl-pull01")
@@ -626,7 +619,7 @@ def test_rsop_reports_both_flavours_of_removal(fixture_dir):
 
 
 def test_rsop_redacts_the_vault_value_but_shows_the_secret_address(fixture_dir):
-    source = _compiled(fixture_dir)
+    source = compiled(fixture_dir, "reference_estate")
 
     result = run_reverie("rsop", str(source), "sou-da-db01")
 

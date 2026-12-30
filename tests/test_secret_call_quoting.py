@@ -118,7 +118,7 @@ def _write_secret(source, address: str) -> None:
 
 
 def _compiled_secret(source) -> str:
-    artifact = yaml.safe_load((source / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
+    artifact = yaml.safe_load((source / "inventory" / "host_vars" / "host1.yml").read_text(encoding="utf-8"))
     return artifact["reverie"]["pw"]
 
 
