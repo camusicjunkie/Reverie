@@ -1,11 +1,12 @@
 """Phase 6: emit -- write inventory/host_vars/ and inventory/hosts.yml, all-or-nothing.
 
 Those two paths are the compiler's, and the rest of `inventory/` is not
-(ADR 0011): anything of the operator's in the way of them is left untouched
-and reported as an error, never deleted as part of a "cleanup." Emission
-itself is all-or-nothing (ADR 0009) -- a failed compile, including one that
-fails because of an unmanaged file, leaves the output byte-identical to
-before the run, so every existing file is checked before anything is
+(ADR 0011). Emit also clears the `host_vars/` that earlier versions wrote
+beside `inventory/`. A file of the operator's in any of these places is left
+untouched and reported as an error, never deleted as part of a "cleanup."
+Emission itself is all-or-nothing (ADR 0009) -- a failed compile, including
+one that fails because of an unmanaged file, leaves the output byte-identical
+to before the run, so every existing file is checked before anything is
 written.
 """
 
@@ -126,16 +127,11 @@ def _is_generated_file(path: Path) -> bool:
 
 
 def _plan_owned_directory(directory: Path, planned: dict[str, bytes], collector: DiagnosticCollector) -> list[Path]:
-    """Check `directory` for unmanaged files; return the stale generated files to delete.
-
-    A symlink in place of the directory is unmanaged too. If one of the two
-    owned directories linked to the other, clearing the earlier one would
-    delete the artifacts just written.
-    """
+    """Check `directory` for unmanaged files; return the stale generated files to delete."""
 
     if not os.path.lexists(directory):
         return []
-    if directory.is_symlink() or not directory.is_dir():
+    if not directory.is_dir():
         collector.add("emit.foreign_file", file=str(directory))
         return []
 
@@ -184,6 +180,11 @@ def emit(
     stale_host_files = _plan_owned_directory(host_vars_dir, planned_host_files, collector)
     if os.path.lexists(hosts_file) and not _is_generated_file(hosts_file):
         collector.add("emit.foreign_file", file=str(hosts_file))
+    if earlier_host_vars_dir.resolve() == host_vars_dir.resolve():
+        # Clearing one would delete what was just written to the other (ADR
+        # 0011). Two paths under one root only meet through a link: name it.
+        candidates = (earlier_host_vars_dir, host_vars_dir, inventory_dir)
+        collector.add("emit.foreign_file", file=str(next(p for p in candidates if p.is_symlink())))
     earlier_host_files = _plan_owned_directory(earlier_host_vars_dir, {}, collector)
 
     collector.raise_if_any()
@@ -196,5 +197,7 @@ def emit(
 
     for stale in (*stale_host_files, *earlier_host_files):
         stale.unlink()
-    if earlier_host_vars_dir.is_dir():
+    if earlier_host_vars_dir.is_symlink():
+        earlier_host_vars_dir.unlink()
+    elif earlier_host_vars_dir.is_dir():
         earlier_host_vars_dir.rmdir()

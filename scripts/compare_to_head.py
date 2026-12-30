@@ -63,7 +63,7 @@ def _run(code_root: Path, source: Path, *args: str) -> dict[str, bytes]:
     }
 
 
-def _owned_output(source: Path) -> dict[str, bytes]:
+def _output_files(source: Path) -> dict[str, bytes]:
     snapshot = {}
     for directory in OUTPUT_DIRECTORIES:
         root = source / directory
@@ -80,7 +80,7 @@ def _observe(code_root: Path, fixture: Path, scratch: Path) -> dict[str, bytes]:
     observed = {}
     for key, value in _run(code_root, source, "compile", str(source)).items():
         observed[f"compile {key}"] = value
-    for path, data in _owned_output(source).items():
+    for path, data in _output_files(source).items():
         observed[f"compile wrote {path}"] = data
     hosts = sorted(p.stem for p in (source / "hosts").rglob("*.yml")) if (source / "hosts").is_dir() else []
     for host in hosts:

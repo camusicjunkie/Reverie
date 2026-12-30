@@ -12,6 +12,6 @@ Three decisions follow from the location:
 
 Emission's all-or-nothing rule ([ADR-0009](0009-strict-compilation-no-severity-knobs.md)) spans both locations: the earlier directory is checked before anything is written, and its files are deleted only after the new ones exist.
 
-An owned directory must be a real directory. A symlink in its place is an error, because a link between the two locations would make clearing the earlier one delete the new artifacts.
+If a symlink makes the two locations one directory, such as `host_vars` linked to `inventory/host_vars`, clearing the earlier one would delete the new artifacts. That link is an error. A link to anywhere else is followed, as before, and an earlier `host_vars` that is one is removed once its files are.
 
 A hand-written `host_vars/` beside a playbook elsewhere still ranks above Reverie's, and Reverie cannot see it. It collides only if it sets `reverie` itself.

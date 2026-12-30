@@ -11,14 +11,7 @@ import json
 
 import pytest
 
-from tests.conftest import assert_diagnostic, owned_output, run_reverie
-
-
-def _compiled(fixture_dir):
-    source = fixture_dir("layered")
-    result = run_reverie("compile", str(source))
-    assert result.returncode == 0, result.stderr
-    return source
+from tests.conftest import assert_diagnostic, compiled, output_files, run_reverie
 
 
 def _assert_foreign(source, path) -> None:
@@ -38,7 +31,7 @@ def test_a_hand_written_hosts_file_is_an_error_not_overwritten(fixture_dir):
 
     _assert_foreign(source, hosts)
 
-    assert owned_output(source) == {"inventory/hosts.yml": b"all: {}\n"}
+    assert output_files(source) == {"inventory/hosts.yml": b"all: {}\n"}
 
 
 @pytest.mark.parametrize("name", ["inventory", "inventory/hosts.yml", "inventory/host_vars"])
@@ -55,7 +48,7 @@ def test_an_output_path_of_the_wrong_kind_is_an_error(fixture_dir, name):
 
 
 def test_other_inventory_sources_survive_a_compile_unchanged(fixture_dir):
-    source = _compiled(fixture_dir)
+    source = compiled(fixture_dir, "layered")
     others = {
         "inventory/group_vars/all.yml": b"region: eu\n",
         "inventory/aws_ec2.yml": b"plugin: amazon.aws.aws_ec2\n",
@@ -63,17 +56,17 @@ def test_other_inventory_sources_survive_a_compile_unchanged(fixture_dir):
     for name, content in others.items():
         (source / name).parent.mkdir(exist_ok=True)
         (source / name).write_bytes(content)
-    before = owned_output(source)
+    before = output_files(source)
 
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    assert owned_output(source) == before
+    assert output_files(source) == before
     assert others.items() <= before.items()
 
 
 def test_a_removed_hosts_artifact_is_deleted(fixture_dir):
-    source = _compiled(fixture_dir)
+    source = compiled(fixture_dir, "layered")
     host_vars = source / "inventory" / "host_vars"
     (host_vars / "retired.yml").write_bytes((host_vars / "host1.yml").read_bytes())
 
@@ -86,7 +79,7 @@ def test_a_removed_hosts_artifact_is_deleted(fixture_dir):
 def _compiled_by_an_earlier_version(fixture_dir):
     """An estate whose artifacts sit where versions before issue #84 put them."""
 
-    source = _compiled(fixture_dir)
+    source = compiled(fixture_dir, "layered")
     (source / "inventory" / "host_vars").rename(source / "host_vars")
     return source
 
@@ -98,7 +91,7 @@ def test_compiling_over_an_earlier_versions_output_removes_its_host_vars(fixture
 
     assert result.returncode == 0, result.stderr
     assert not (source / "host_vars").exists()
-    assert sorted(owned_output(source)) == ["inventory/host_vars/host1.yml", "inventory/hosts.yml"]
+    assert sorted(output_files(source)) == ["inventory/host_vars/host1.yml", "inventory/hosts.yml"]
 
 
 def test_a_foreign_file_in_the_earlier_host_vars_is_an_error_not_deleted(fixture_dir):
@@ -111,18 +104,40 @@ def test_a_foreign_file_in_the_earlier_host_vars_is_an_error_not_deleted(fixture
     assert not (source / "inventory" / "host_vars").exists()
 
 
-@pytest.mark.parametrize(
-    ("link", "target"), [("host_vars", "inventory/host_vars"), ("inventory/host_vars", "host_vars")]
-)
-def test_an_owned_directory_linked_to_the_other_is_an_error(fixture_dir, link, target):
-    """Clearing the earlier `host_vars/` through a link would delete the new artifacts."""
-
-    source = _compiled(fixture_dir)
-    if target == "host_vars":
-        (source / "inventory" / "host_vars").rename(source / "host_vars")
+def _link(link, target) -> None:
     try:
-        (source / link).symlink_to(source / target, target_is_directory=True)
+        link.symlink_to(target, target_is_directory=True)
     except OSError:
         pytest.skip("this platform does not let the test create symlinks")
 
+
+@pytest.mark.parametrize("link", ["host_vars", "inventory/host_vars", "inventory"])
+def test_a_link_that_makes_both_host_vars_one_directory_is_an_error(fixture_dir, link):
+    source = compiled(fixture_dir, "layered")
+    inventory = source / "inventory"
+    if link == "host_vars":
+        _link(source / link, inventory / "host_vars")
+    elif link == "inventory/host_vars":
+        (inventory / "host_vars").rename(source / "host_vars")
+        _link(source / link, source / "host_vars")
+    else:
+        for path in list(inventory.iterdir()):
+            path.rename(source / path.name)
+        inventory.rmdir()
+        _link(inventory, source)
+
     _assert_foreign(source, source / link)
+
+
+def test_an_earlier_host_vars_linked_elsewhere_is_cleared(fixture_dir, tmp_path):
+    source = compiled(fixture_dir, "layered")
+    elsewhere = tmp_path / "elsewhere"
+    (source / "inventory" / "host_vars").rename(elsewhere)
+    _link(source / "host_vars", elsewhere)
+
+    result = run_reverie("compile", str(source))
+
+    assert result.returncode == 0, result.stderr
+    assert not (source / "host_vars").is_symlink()
+    assert list(elsewhere.iterdir()) == []
+    assert (source / "inventory" / "host_vars" / "host1.yml").is_file()

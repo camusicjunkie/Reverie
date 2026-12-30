@@ -179,7 +179,7 @@ def check_host_argument(host: str | None, collector: DiagnosticCollector) -> Non
 
 def check_no_output_flag(output: str | None, collector: DiagnosticCollector) -> None:
     """`--output` belongs to `rsop` alone; `compile`'s destination is the
-    source tree's owned directories, never a caller-chosen path."""
+    source tree's `inventory/`, never a caller-chosen path."""
 
     if output is not None:
         collector.add("configure.unexpected_output_flag")
