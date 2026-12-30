@@ -481,6 +481,12 @@ def load_closed_domain(text: str, *, host_file: bool = False):
 class _PinnedDumper(yaml.SafeDumper):
     """A SafeDumper with Reverie's pinned serialisation mechanics."""
 
+    def increase_indent(self, flow=False, indentless=False):
+        # PyYAML asks for `indentless` on a list inside a map, which writes
+        # its items level with their key. ADR 0008 pins them indented under
+        # it, the only form ansible-lint accepts.
+        return super().increase_indent(flow, False)
+
 
 def _represent_dict(dumper: yaml.SafeDumper, data: dict):
     return dumper.represent_mapping(

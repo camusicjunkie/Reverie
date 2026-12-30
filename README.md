@@ -41,6 +41,7 @@ estate/
 `reverie.yml` declares the layers and how they merge:
 
 ```yaml
+---
 layout: "{{ host.env }}"
 chain:                                # most general first
   - "sites/{{ host.site }}.yml"
@@ -57,6 +58,7 @@ inventory:
 `defaults/common.yml` applies to every host:
 
 ```yaml
+---
 ntp_server: ntp.example.com
 packages: [chrony, vim]
 sshd:
@@ -67,12 +69,14 @@ sshd:
 `sites/london.yml`:
 
 ```yaml
+---
 ntp_server: ntp.london.example.com
 ```
 
 `roles/web.yml`:
 
 ```yaml
+---
 packages: [nginx]
 sshd:
   port: 2222
@@ -82,6 +86,7 @@ sshd:
 name, and `site` and `role` choose which layers it gets:
 
 ```yaml
+---
 env: production
 site: london
 role: web
@@ -105,10 +110,10 @@ reverie:
   env: production
   ntp_server: ntp.london.example.com
   packages:
-  - htop
-  - vim
-  - nginx
-  - chrony
+    - htop
+    - vim
+    - nginx
+    - chrony
   role: web
   site: london
   sshd:
@@ -126,10 +131,13 @@ Every value is under `reverie`, so it cannot clash with a role's own variables.
 Save this as `estate/site.yml`:
 
 ```yaml
-- hosts: role_web
+---
+- name: Show the resolved NTP server
+  hosts: role_web
   gather_facts: false
   tasks:
-    - ansible.builtin.debug:
+    - name: Print the value for this host
+      ansible.builtin.debug:
         msg: "{{ reverie.ntp_server }}"
 ```
 
@@ -228,12 +236,12 @@ Use `rsop` when a value isn't what you expected. For `ntp_server` in the example
 ```yaml
   ntp_server:
     contributors:
-    - layer: sites/london.yml
-      outcome: won
-      value: ntp.london.example.com
-    - layer: defaults/common.yml
-      outcome: overridden
-      value: ntp.example.com
+      - layer: sites/london.yml
+        outcome: won
+        value: ntp.london.example.com
+      - layer: defaults/common.yml
+        outcome: overridden
+        value: ntp.example.com
 ```
 
 Errors go to stderr as JSON, with exit code 1. For example, a mistyped `site`:
@@ -260,6 +268,38 @@ Commit `host_vars/` and `inventory/`. The same source always gives the same
 output, so CI can recompile and fail if anything differs. Don't edit the files or
 add your own beside them: Reverie owns both directories and refuses to compile if
 it finds a file it didn't generate.
+
+### Linting
+
+The generated files pass `ansible-lint` under its strictest profile, `production`.
+Two settings are needed in the source directory.
+
+`.ansible-lint` skips your layer files, because `!remove` and `!secret` are
+Reverie's own tags and `ansible-lint` can't read them. List the directories your
+chain uses, plus `hosts` and `defaults`:
+
+```yaml
+---
+profile: production
+exclude_paths:
+  - defaults/
+  - hosts/
+  - roles/*.yml
+  - sites/
+```
+
+`roles/*.yml` skips only the layer files, so any Ansible roles in `roles/` are
+still checked.
+
+`.yamllint` turns off the line length check, because Reverie never wraps a line.
+`ansible-lint` follows this file too, so your own files need a `---` first line:
+
+```yaml
+---
+extends: default
+rules:
+  line-length: disable
+```
 
 ## Learn more
 
