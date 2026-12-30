@@ -5,5 +5,5 @@
 
 - id: enumerate.undeclared_chain_fact
   phase: enumerate
-  fields: []
+  fields: [fact]
   implemented: true

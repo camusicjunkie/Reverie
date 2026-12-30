@@ -358,6 +358,6 @@ def _chain_fact_warnings(config: SourceConfig) -> list[Diagnostic]:
         referenced.update(_TEMPLATE_VAR.findall(entry.address))
 
     return [
-        Diagnostic(id="enumerate.undeclared_chain_fact", phase=PHASE)
+        Diagnostic(id="enumerate.undeclared_chain_fact", phase=PHASE, fields={"fact": fact})
         for fact in sorted(referenced - declared)
     ]
