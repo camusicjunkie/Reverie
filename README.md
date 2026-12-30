@@ -161,6 +161,9 @@ Each host reads its layers in this order, and later ones are more specific:
 Datum's `ResolutionPrecedence`, so flip the list when you port an estate. Reverie
 cannot detect a reversed chain: it compiles, with the wrong values winning.
 
+- The chain is your own list: name the layers what you like, and have as many as
+  you need. To add one, add its line where it belongs in the order, set the fact
+  it uses in the host files, and create the layer files.
 - `{{ host.site }}` in `reverie.yml` reads a top-level value from the host's file.
   Only plain substitution works there, with no filters or expressions.
 - A layer file that a host points to must exist. If a host may not have the fact
@@ -303,6 +306,8 @@ rules:
 
 ## Learn more
 
+- [`tests/fixtures/reference_estate`](tests/fixtures/reference_estate): a larger
+  example estate that uses most features.
 - [`CONTEXT.md`](CONTEXT.md): what each term means.
 - [`docs/adr/`](docs/adr): why Reverie works the way it does.
 

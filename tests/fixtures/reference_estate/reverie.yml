@@ -1,12 +1,14 @@
 layout: "{{ host.env }}/{{ host.team }}"
+# Most general to most specific (CONTEXT.md "Chain"): a team's own settings
+# override the baseline every server starts from, not the other way round.
 chain:
-  - "teams/{{ host.team }}.yml"
-  - "envs/{{ host.env }}.yml"
-  - "sites/{{ host.site }}.yml"
-  - "roles/{{ host.role }}.yml"
+  - "baselines/{{ host.baseline }}.yml"
   - address: "tiers/{{ host.tier }}.yml"
     optional: true
-  - "baselines/{{ host.baseline }}.yml"
+  - "roles/{{ host.role }}.yml"
+  - "sites/{{ host.site }}.yml"
+  - "envs/{{ host.env }}.yml"
+  - "teams/{{ host.team }}.yml"
 defaults: defaults/common.yml
 merge:
   tagging: shallow
