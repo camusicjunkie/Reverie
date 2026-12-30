@@ -65,7 +65,7 @@ EXPECTED = {
         "addr": "10.20.0.11",
         "monitoring": "prometheus",
         "syslog_target": "logs.south.reverie.test",
-        "admin_users": ["svc_oncall", "svc_platforms", "svc_baseline"],
+        "admin_users": ["svc_platforms", "svc_oncall", "svc_baseline"],
         "windows_features": ["FS-DFS-Namespace", "FS-Resource-Manager", "NET-Framework-45-Core"],
         "tagging": {"owner": "platforms", "policy_version": "2.0", "tier": "core"},
         "computer_settings": {
@@ -76,8 +76,8 @@ EXPECTED = {
         },
         "files_and_folders": {
             "items": [
-                {"path": "C:\\Shares", "type": "directory"},
                 {"path": "C:\\Estate\\production", "type": "directory"},
+                {"path": "C:\\Shares", "type": "directory"},
                 {"path": "C:\\Estate", "type": "directory"},
             ]
         },
@@ -143,7 +143,7 @@ EXPECTED = {
         "tier": "core",
         "addr": "10.20.1.13",
         "monitoring": "prometheus",
-        "admin_users": ["svc_oncall", "svc_platforms", "svc_baseline"],
+        "admin_users": ["svc_platforms", "svc_oncall", "svc_baseline"],
         # The host file's own `!remove` takes the console feature back out
         # of what its role layer installs (issue #46).
         "windows_features": ["Web-Server", "NET-Framework-45-Core"],
@@ -156,8 +156,8 @@ EXPECTED = {
         },
         "files_and_folders": {
             "items": [
-                {"path": "C:\\inetpub\\wwwroot", "type": "directory"},
                 {"path": "C:\\Estate\\production", "type": "directory"},
+                {"path": "C:\\inetpub\\wwwroot", "type": "directory"},
                 {"path": "C:\\Estate", "type": "directory"},
             ]
         },
@@ -181,7 +181,7 @@ EXPECTED = {
         "addr": "10.20.0.21",
         "monitoring": "prometheus",
         "syslog_target": "logs.south.reverie.test",
-        "admin_users": ["svc_oncall", "svc_dba", "svc_data", "svc_baseline"],
+        "admin_users": ["svc_data", "svc_dba", "svc_oncall", "svc_baseline"],
         # The role restates the floor's own prerequisite: `unique` keeps one.
         "windows_features": ["NET-Framework-45-Core", "NET-WCF-TCP-PortSharing45"],
         "tagging": {"owner": "data", "policy_version": "2.0", "tier": "core"},
@@ -196,16 +196,16 @@ EXPECTED = {
         # all -- and the floor's is dropped rather than folded in.
         "files_and_folders": {
             "items": [
+                {"path": "C:\\Estate\\production", "type": "directory"},
                 {"path": "C:\\Data", "type": "directory"},
                 {"path": "C:\\Estate", "type": "directory", "acl": "dba"},
-                {"path": "C:\\Estate\\production", "type": "directory"},
             ]
         },
         "local_groups": {
             "groups": [
                 {
                     "name": "Administrators",
-                    "members": ["SG-DBA-Admins", "SG-Data-Admins", "SG-Estate-Admins"],
+                    "members": ["SG-Data-Admins", "SG-DBA-Admins", "SG-Estate-Admins"],
                     "credential": CREDENTIAL,
                 }
             ]
@@ -219,7 +219,7 @@ EXPECTED = {
         "role": "database",
         "addr": "10.20.1.22",
         "monitoring": "prometheus",
-        "admin_users": ["svc_dba", "svc_data", "svc_baseline"],
+        "admin_users": ["svc_data", "svc_dba", "svc_baseline"],
         "windows_features": ["NET-Framework-45-Core", "NET-WCF-TCP-PortSharing45"],
         "tagging": {"owner": "data", "policy_version": "2.0"},
         "computer_settings": {
@@ -229,16 +229,16 @@ EXPECTED = {
         },
         "files_and_folders": {
             "items": [
+                {"path": "C:\\Estate\\production", "type": "directory"},
                 {"path": "C:\\Data", "type": "directory"},
                 {"path": "C:\\Estate", "type": "directory", "acl": "dba"},
-                {"path": "C:\\Estate\\production", "type": "directory"},
             ]
         },
         "local_groups": {
             "groups": [
                 {
                     "name": "Administrators",
-                    "members": ["SG-DBA-Admins", "SG-Data-Admins", "SG-Estate-Admins"],
+                    "members": ["SG-Data-Admins", "SG-DBA-Admins", "SG-Estate-Admins"],
                     "credential": CREDENTIAL,
                 }
             ]
@@ -266,8 +266,8 @@ EXPECTED = {
         },
         "files_and_folders": {
             "items": [
-                {"path": "C:\\Shares", "type": "directory"},
                 {"path": "C:\\Estate\\staging", "type": "directory"},
+                {"path": "C:\\Shares", "type": "directory"},
                 {"path": "C:\\Estate", "type": "directory"},
             ]
         },
@@ -329,7 +329,7 @@ EXPECTED = {
         "addr": "10.30.0.21",
         "monitoring": "none",
         "syslog_target": "logs.south.reverie.test",
-        "admin_users": ["svc_dba", "svc_data", "svc_baseline"],
+        "admin_users": ["svc_data", "svc_dba", "svc_baseline"],
         "windows_features": ["NET-Framework-45-Core", "NET-WCF-TCP-PortSharing45"],
         "tagging": {"owner": "data", "policy_version": "2.0"},
         "computer_settings": {
@@ -339,16 +339,16 @@ EXPECTED = {
         },
         "files_and_folders": {
             "items": [
+                {"path": "C:\\Estate\\staging", "type": "directory"},
                 {"path": "C:\\Data", "type": "directory"},
                 {"path": "C:\\Estate", "type": "directory", "acl": "dba"},
-                {"path": "C:\\Estate\\staging", "type": "directory"},
             ]
         },
         "local_groups": {
             "groups": [
                 {
                     "name": "Administrators",
-                    "members": ["SG-DBA-Admins", "SG-Data-Admins", "SG-Estate-Admins"],
+                    "members": ["SG-Data-Admins", "SG-DBA-Admins", "SG-Estate-Admins"],
                     "credential": CREDENTIAL,
                 }
             ]
@@ -483,21 +483,21 @@ def test_every_artifact_records_the_layers_its_host_walked(fixture_dir):
     # the walked-layer list is eight long with a tier and seven without.
     assert _load(source / "host_vars" / "sou-pl-fs01.yml")["reverie_meta"]["layers"] == [
         "defaults/common.yml",
-        "teams/platforms.yml",
-        "envs/production.yml",
-        "sites/south.yml",
-        "roles/fileserver.yml",
-        "tiers/core.yml",
         "baselines/server.yml",
+        "tiers/core.yml",
+        "roles/fileserver.yml",
+        "sites/south.yml",
+        "envs/production.yml",
+        "teams/platforms.yml",
         "hosts/production/platforms/sou-pl-fs01.yml",
     ]
     assert _load(source / "host_vars" / "sou-pl-dhcp01.yml")["reverie_meta"]["layers"] == [
         "defaults/common.yml",
-        "teams/platforms.yml",
-        "envs/production.yml",
-        "sites/south.yml",
-        "roles/dhcp.yml",
         "baselines/server.yml",
+        "roles/dhcp.yml",
+        "sites/south.yml",
+        "envs/production.yml",
+        "teams/platforms.yml",
         "hosts/production/platforms/sou-pl-dhcp01.yml",
     ]
 
@@ -537,9 +537,9 @@ def test_rsop_attributes_every_contributor_to_a_multi_layer_merge(fixture_dir):
     tagging = rsop["tagging"]
     assert tagging["policy"] == {"strategy": "shallow", "pattern": "tagging"}
     assert tagging["contributors"] == [
-        {"layer": "baselines/server.yml", "value": {"policy_version": "2.0"}, "outcome": "merged"},
-        {"layer": "tiers/core.yml", "value": {"tier": "core"}, "outcome": "merged"},
         {"layer": "teams/platforms.yml", "value": {"owner": "platforms"}, "outcome": "merged"},
+        {"layer": "tiers/core.yml", "value": {"tier": "core"}, "outcome": "merged"},
+        {"layer": "baselines/server.yml", "value": {"policy_version": "2.0"}, "outcome": "merged"},
         {
             "layer": "defaults/common.yml",
             "value": {"owner": "estate", "policy_version": "1.0"},
@@ -563,8 +563,8 @@ def test_rsop_attributes_every_contributor_to_a_multi_layer_merge(fixture_dir):
     groups = rsop["local_groups/groups"]
     assert groups["policy"] == {"strategy": "deep_tuple", "pattern": "local_groups/groups"}
     assert [c["layer"] for c in groups["contributors"]] == [
-        "baselines/server.yml",
         "roles/fileserver.yml",
+        "baselines/server.yml",
         "defaults/common.yml",
     ]
     assert {c["outcome"] for c in groups["contributors"]} == {"merged"}
