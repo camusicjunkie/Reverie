@@ -140,5 +140,28 @@ def test_layout_only_fact_never_declared_in_inventory_groups_also_warns(fixture_
     result = run_reverie("compile", str(source))
 
     assert result.returncode == 0, result.stderr
-    warnings = json.loads(result.stderr) if result.stderr else []
-    assert any(w["id"] == "enumerate.undeclared_chain_fact" for w in warnings)
+    warnings = json.loads(result.stderr)
+    assert_diagnostic(warnings, "enumerate.undeclared_chain_fact", fact="team")
+
+
+def test_each_undeclared_fact_is_named_in_its_own_warning(fixture_dir):
+    """Issue #79: two undeclared facts printed the same object twice."""
+    source = fixture_dir("inventory")
+    (source / "reverie.yml").write_text(
+        'layout: "{{ host.env }}"\nchain:\n  - "roles/{{ host.role }}.yml"\ndefaults: defaults/common.yml\n',
+        encoding="utf-8",
+        newline="",
+    )
+    (source / "roles").mkdir()
+    (source / "roles" / "web.yml").write_text("{}\n", encoding="utf-8", newline="")
+    for host, env in (("host1", "prod"), ("host2", "staging")):
+        (source / "hosts" / env).mkdir()
+        (source / "hosts" / f"{host}.yml").rename(source / "hosts" / env / f"{host}.yml")
+
+    result = run_reverie("compile", str(source))
+
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stderr) == [
+        {"id": "enumerate.undeclared_chain_fact", "phase": "enumerate", "fact": "env"},
+        {"id": "enumerate.undeclared_chain_fact", "phase": "enumerate", "fact": "role"},
+    ]

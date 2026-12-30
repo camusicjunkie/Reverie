@@ -114,7 +114,7 @@ _No error conditions._
 
 | id | fields | implemented |
 | --- | --- | --- |
-| `enumerate.undeclared_chain_fact` | -- | yes |
+| `enumerate.undeclared_chain_fact` | fact | yes |
 
 ## Merge strategies
 

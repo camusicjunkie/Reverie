@@ -18,6 +18,7 @@ from reverie.spec_registry import (
     error_conditions,
     implemented_error_conditions,
     user_stories,
+    warnings,
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -65,14 +66,15 @@ def host_merges(
 def assert_diagnostic(diagnostics: list[dict], id: str, **expected_fields) -> dict:
     """Assert a diagnostic with `id` is present and matches the registry exactly.
 
-    Looks up `id` in spec/error-conditions.yml, fails if it isn't registered,
+    Looks up `id` in spec/error-conditions.yml and spec/warnings.yml, so a
+    warning's fields are held to the registry too; fails if it isn't registered,
     fails if the diagnostic's field set (everything but id/phase) doesn't
     exactly match the registry's declared field set for that id, and checks
     any `expected_fields` values. Records `id` as fixture-covered.
     """
 
-    registry = error_conditions()
-    assert id in registry, f"{id} is not a registered error condition (spec/error-conditions.yml)"
+    registry = error_conditions() | warnings()
+    assert id in registry, f"{id} is not registered in spec/error-conditions.yml or spec/warnings.yml"
 
     match = next((d for d in diagnostics if d["id"] == id), None)
     assert match is not None, f"no diagnostic with id {id!r} found in {diagnostics!r}"
