@@ -13,5 +13,17 @@
       "Bash(python -m pytest:*)",
       "Bash(python -m ruff check:*)"
     ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.sh\""
+          }
+        ]
+      }
+    ]
   }
 }

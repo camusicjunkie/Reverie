@@ -7,7 +7,9 @@
 #   scripts/frontier.sh --all           also show blocked and assigned issues
 #
 # Output is tab-separated: number, title, labels, assignees, open blockers.
-# Needs only gh (filtering uses gh's built-in --jq; jq itself is not installed).
+# Needs only gh (filtering uses gh's built-in --jq; jq itself is not installed),
+# and only its REST API: cloud sessions refuse GraphQL, which `gh issue` and
+# `gh repo view` use.
 set -e
 
 label=""; map=""; all=""
@@ -20,26 +22,53 @@ while [ $# -gt 0 ]; do
     esac
 done
 
-filter='.[]
-  | {n: .number, t: .title,
-     l: ([.labels[].name] | join(",")),
-     a: ([.assignees[].login] | join(",")),
-     b: ([.blockedBy.nodes[] | select(.state == "OPEN") | "#\(.number)"] | join(","))}'
-if [ -z "$all" ]; then
-    filter="$filter | select(.a == \"\" and .b == \"\")"
+# Prints every page of a REST list through a jq filter that yields one line per
+# item. Pages are counted here because --paginate can stop silently after the
+# first one in a cloud session.
+list() {
+    page=1
+    while :; do
+        batch=$(gh api --method GET "$1" -F per_page=100 -F page=$page --jq "\"size \(length)\", (.[] | $2)")
+        printf '%s\n' "$batch" | sed '1d'
+        [ "$(printf '%s\n' "$batch" | sed -n '1p')" = "size 100" ] || break
+        page=$((page + 1))
+    done
+}
+
+repo='repos/{owner}/{repo}'
+tab=$(printf '\t')
+
+# The REST issue list includes pull requests, so drop them. Each row starts with
+# its count of open blockers, which the loop below replaces with their numbers.
+filter='select(.state == "open" and (.pull_request | not))
+  | [.issue_dependencies_summary.blocked_by, .number, .title,
+     ([.labels[].name] | join(",")), ([.assignees[].login] | join(","))] | @tsv'
+
+if [ -n "$map" ]; then
+    rows=$(list "$repo/issues/$map/sub_issues" "$filter")
+else
+    rows=$(list "$repo/issues" "$filter")
+    rows=$(printf '%s\n' "$rows" | sort -t "$tab" -n -k2,2)
 fi
-filter="$filter | [.n, .t, .l, .a, .b] | @tsv"
 
-set -- issue list --state open --limit 500 --json number,title,labels,assignees,blockedBy
-[ -n "$label" ] && set -- "$@" --label "$label"
-rows=$(gh "$@" --jq "$filter")
+printf '%s\n' "$rows" | sed '/^$/d' | while IFS= read -r row; do
+    count=${row%%"$tab"*}
+    rest=${row#*"$tab"}
+    number=${rest%%"$tab"*}
+    assignees=${rest##*"$tab"}
+    labels=${rest%"$tab"*}; labels=${labels##*"$tab"}
 
-if [ -z "$map" ]; then
-    printf '%s\n' "$rows" | sort -n | sed '/^$/d'
-    exit 0
-fi
+    if [ -n "$label" ]; then
+        case ",$labels," in *",$label,"*) ;; *) continue ;; esac
+    fi
+    if [ -z "$all" ] && { [ "$count" != 0 ] || [ -n "$assignees" ]; }; then
+        continue
+    fi
 
-repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
-for n in $(gh api "repos/$repo/issues/$map/sub_issues" --paginate --jq '.[] | select(.state == "open") | .number'); do
-    printf '%s\n' "$rows" | grep "^$n	" || true
+    blockers=""
+    if [ "$count" != 0 ]; then
+        blockers=$(list "$repo/issues/$number/dependencies/blocked_by" \
+            'select(.state == "open") | "#\(.number)"' | paste -sd, -)
+    fi
+    printf '%s\t%s\n' "$rest" "$blockers"
 done
